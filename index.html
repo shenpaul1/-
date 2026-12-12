@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="">
+<head>
+<meta charset="utf-8">
+<title>個案服務開案計劃表</title>
+<meta name="description" content="居家服務個案開案計劃表的網頁填寫版，涵蓋基本資料、疾病與生理狀況、居家環境評估、核定與實際服務項目、問題需求與個別化照顧計畫。手機與電腦皆可填寫，可複製成 Notion 可貼上的格式或下載 CSV 匯入 Notion 資料庫。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--tx:#1f2a24;--mu:#66736b;--ac:#2f7d5b;--bd:#d6ddd8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a17;--card:#1e2521;--tx:#e8eee9;--mu:#9aa89f;--ac:#5fc08f;--bd:#34403a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151a17;--card:#1e2521;--tx:#e8eee9;--mu:#9aa89f;--ac:#5fc08f;--bd:#34403a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:920px;margin:0 auto;padding:12px 12px 130px}
+h1{font-size:1.35rem;margin:.3em 0 0}.org{color:var(--mu);font-size:.85rem;margin:0}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+h2{font-size:1.05rem;margin:0 0 10px;color:var(--ac)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 12px}
+.w{grid-column:1/-1}
+.f{display:block;font-size:.85rem;color:var(--mu);margin-bottom:3px}
+input:not([type=radio]):not([type=checkbox]),textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx)}
+textarea{resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0}
+.chip span{display:inline-block;padding:6px 12px;border:1px solid var(--bd);border-radius:999px;font-size:.92rem;background:var(--bg)}
+.chip input:checked+span{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);z-index:5}
+button{font:inherit;font-size:.95rem;padding:9px 14px;border-radius:10px;border:1px solid var(--ac);background:var(--card);color:var(--ac)}
+button.p{background:var(--ac);color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90%}
+#toast.on{opacity:1}
+@media print{.bar{display:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="org">社團法人中國家庭教育協進會附設臺北市私立敬老居家式服務類長期照顧服務機構</p>
+<h1>個案服務開案計劃表</h1>
+<p class="org">112.05.17 修訂 · 填寫內容會自動暫存在此裝置</p>
+<form id="f" autocomplete="off" onsubmit="return false"></form>
+</main>
+<div class="bar">
+<button class="p" id="bn">複製並開啟 Notion</button>
+<button id="bc">複製內容</button>
+<button id="bd">下載 CSV</button>
+<button id="bx">清除</button>
+</div>
+<div id="toast"></div>
+<script>
+const L=s=>s.split(' '),Y=['有','無'];
+const V=L('基本身體照顧 基本日常照顧 測量生命徵象 協助餵食或灌食 餐食照顧 協助沐浴及洗頭 足部照護 翻身拍背 肢體關節活動 協助上(下)樓梯 陪同外出 陪同就醫 家務協助 家務協助(共用) 代購代領或代送服務 代購代領或代送服務(共) 協助執行輔助性醫療 安全看視 陪伴服務 巡視服務 協助排泄 協助洗頭');
+const EN=[['1.安全扶手','地點／替代措施'],['2.防滑設備','地點／替代措施'],['3.樓梯狹窄、陡峭或堆積物品','地點／替代措施'],['4.家中門檻','地點／替代措施'],['5.光線不足或昏暗','地點／替代措施'],['6.大門進出口有樓梯','協助方式'],['7.居住二樓以上無電梯','協助方式']];
+// field: [key,type,options,displayLabel]  type: t d n a w r c
+const S=[
+['個案基本資料',[['接案日','d'],['首次服務日','d'],['案號'],['個案姓名'],['身分證字號'],['性別','r',L('男 女 其他')],['出生日期','d'],['年齡','n'],['聯絡電話'],['戶籍住址','w'],['居住地址','w'],['身份','r',L('一般戶 中低收入戶 低收入戶')],['CMS等級'],['ADL'],['IADL'],['身心障礙手冊/證明','r',Y],['障別'],['障礙等級']]],
+['緊急聯絡人',[1,2,3].flatMap(i=>[['緊急聯絡人'+i+'姓名'],['緊急聯絡人'+i+'關係'],['緊急聯絡人'+i+'電話'],['緊急聯絡人'+i+'地址','w']])],
+['背景資料',[['教育程度','r',L('不識字 識字但未曾就學 小學 國(初)中 高中(職) 大學(專) 研究所以上')],['婚姻狀況','r',L('未婚 已婚 離婚 喪偶 分居')],['經濟來源','c',L('子女奉養 退休俸 儲蓄 工作收入 政府補助 其它')],['經濟來源補充','w']]],
+['疾病與生理狀況',[['疾病史','c',L('高血壓 心臟病 糖尿病 中風 精神疾病 帕金森氏症 失智症 慢性阻塞性肺疾病 氣喘 肺結核 B型肝炎 癌症 腎臟疾病 泌尿道疾病 關節炎 免疫疾病 視力 聽力 脊椎損傷 其他 以上皆無')],['疾病補充（癌症別／泌尿道／關節炎／脊椎／其他）','w'],['住院／手術史（原因、時間、醫療院所）','a'],['經常就診院所與頻率','a'],['意識狀態','r',L('清醒 嗜睡 混亂 昏迷 其他')],['飲食型態','c',L('一般飲食 軟質 流質 配方飲食 糖尿病特別飲食 低鈉飲食 其他')],['進食方式','r',L('由口進食 管灌 其他')],['管路','c',L('無 鼻胃管 導尿管 氣切 呼吸器 傷口引流管 其他')],['壓瘡','r',L('無 破損')],['壓瘡部位／大小／等級','w'],['輔具使用','c',L('無 單手拐杖 助行器 腋下拐杖 輪椅 便盆椅 氣墊床 助聽器 其他')]]],
+['居家環境評估',[['居住情形','r',L('獨居 家屬同住 輪住')],['居住環境品質','r',['良好（舒適/整潔）','中等（乾淨）','不良（髒亂/有異味）']],['房屋所有權','r',L('自有 租用 借用 公舍 違章建築 其他')],['住宅種類','r',L('平房 電梯大樓 透天厝 公寓 其他')],...EN.flatMap(([n,h])=>[[n,'r',Y],[n+'｜'+h,'w',0,'↳ '+h]]),['近三個月跌倒紀錄','r',['否','是']],['跌倒次數','n'],['跌倒主要地點','c',L('臥室 客廳 浴室 樓梯 廚房 走道 室外 其他')],['白天常單獨在家','r',['是','否']],['跌倒原因','a']]],
+['家系圖及生態圖',[['家系圖／生態圖說明（至少每半年核對修正一次，註明時間）','a']]],
+['核定與實際服務項目',[['核定服務項目（整合服務中心核定）','c',V],['實際提供服務項目','c',['與照專核定吻合',...V]]]],
+['問題需求',[['1.生理情形','a'],['2.心理情形','a'],['3.主要照顧者與家庭成員關係','a'],['4.經濟與社會福利身份說明','a'],['5.其他','a']]],
+['個別化照顧服務計畫',[['A.穩定服務','c',['提升服務使用適應性','補充生活自理能力之不足','減輕家屬照顧壓力']],['B.急迫問題改善','c',['生心理問題','經濟需求','虐待/生命危機']],['B.急迫問題說明','a'],['C.特殊目標','a'],['二、策略','a'],['實際提供服務說明（含流程及提供方式）','a'],['居服督導員'],['居服部主任']]]
+];
+const F=document.getElementById('f'),$=id=>document.getElementById(id);
+const att=s=>s.replace(/"/g,'&quot;');
+F.innerHTML=S.map(([t,fs])=>`<section><h2>${t}</h2><div class="g">`+fs.map(([k,ty='t',o,d])=>{
+  const wide='rcaw'.includes(ty)?' w':'';let c;
+  if(ty=='r'||ty=='c')c='<div class="chips">'+o.map(v=>`<label class="chip"><input type="${ty=='r'?'radio':'checkbox'}" name="${att(k)}" value="${att(v)}"><span>${v}</span></label>`).join('')+'</div>';
+  else if(ty=='a')c=`<textarea name="${att(k)}" rows="3"></textarea>`;
+  else c=`<input name="${att(k)}" type="${{d:'date',n:'number'}[ty]||'text'}"${ty=='n'?' inputmode="numeric" min="0"':''}>`;
+  return `<div class="${wide.trim()}"><span class="f">${d||k}</span>${c}</div>`}).join('')+'</div></section>').join('');
+
+const els=()=>[...F.elements].filter(e=>e.name);
+function data(){const o={};els().forEach(e=>{o[e.name]??=[];const cb=e.type=='radio'||e.type=='checkbox';if(cb){if(e.checked)o[e.name].push(e.value)}else if(e.value.trim())o[e.name].push(e.value.trim())});return o}
+const val=(o,k)=>(o[k]||[]).join('、');
+function md(){const o=data(),nm=val(o,'個案姓名'),no=val(o,'案號');
+  let s=`# 個案服務開案計劃表｜${nm||'未填姓名'}${no?'（'+no+'）':''}\n\n`;
+  S.forEach(([t,fs])=>{const ls=fs.filter(f=>val(o,f[0])).map(f=>`- **${f[3]||f[0]}**：${val(o,f[0]).replace(/\n/g,' ／ ')}`);if(ls.length)s+=`## ${t}\n${ls.join('\n')}\n\n`});
+  return s.trim()+'\n'}
+function csv(){const o=data(),ks=S.flatMap(s=>s[1].map(f=>f[0])),q=x=>'"'+x.replace(/"/g,'""')+'"';
+  return '\uFEFF'+ks.map(q).join(',')+'\n'+ks.map(k=>q(val(o,k))).join(',')+'\n'}
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+async function copy(){const s=md();try{await navigator.clipboard.writeText(s);return true}catch(e){try{const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}}}
+$('bc').onclick=async()=>toast(await copy()?'已複製，到 Notion 頁面貼上即可':'複製失敗，請改用下載 CSV');
+$('bn').onclick=async()=>{window.open('https://www.notion.so','_blank','noopener');toast(await copy()?'已複製，請在 Notion 新頁面貼上':'複製失敗，請改用下載 CSV')};
+$('bd').onclick=()=>{const o=data(),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
+  a.download=`開案_${val(o,'個案姓名')||'未命名'}_${val(o,'接案日')||'草稿'}.csv`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('CSV 已下載，可在 Notion 選「匯入 → CSV」')};
+let arm=0;$('bx').onclick=()=>{if(!arm){arm=1;$('bx').textContent='再按一次確認清除';setTimeout(()=>{arm=0;$('bx').textContent='清除'},3000);return}
+  F.reset();try{localStorage.removeItem('intake')}catch(e){}arm=0;$('bx').textContent='清除';toast('已清除')};
+
+// 範例參考：欄位內顯示淡色範例，可一鍵帶入後再修改
+const EX={'1.生理情形':'案主85歲，有高血壓、糖尿病史，行動需使用助行器，近三個月跌倒1次；如廁、沐浴需他人協助。','2.心理情形':'情緒大致穩定，偶有獨處孤單感，對新服務人員較有戒心，需時間建立信任。','3.主要照顧者與家庭成員關係':'主要照顧者為長子，白天上班、晚上返家照顧；家屬關係良好，但主要照顧者有照顧疲憊。','4.經濟與社會福利身份說明':'具中低收入戶身分，CMS 第5級，使用長照給付並依身分減免自付額；經濟尚可負擔。','5.其他':'浴室無防滑措施，建議評估居家無障礙環境改善補助。','B.急迫問題說明':'跌倒後害怕洗澡，近期情緒低落，需持續關注心理狀態。','C.特殊目標':'3個月內協助案主於室內安全使用助行器行走，降低跌倒風險。','二、策略':'1. 每週3次到宅提供身體照顧與沐浴協助\n2. 督導每月電訪、每三個月到宅訪視\n3. 連結居家無障礙改善與復能服務\n4. 定期與家屬溝通，減輕照顧負荷','實際提供服務說明（含流程及提供方式）':'服務員到宅後先測量生命徵象，協助沐浴及更衣，陪同室內步行練習，並記錄異常狀況回報督導。'};
+Object.entries(EX).forEach(([k,v])=>{const e=F.elements[k];if(e)e.placeholder='範例：'+v});
+[...document.querySelectorAll('h2')].filter(h=>/問題需求|個別化/.test(h.textContent)).forEach(h=>{const b=document.createElement('button');b.type='button';b.textContent='帶入範例（僅空白欄位）';b.style.cssText='float:right;font-size:.8rem;padding:4px 10px';b.onclick=()=>{h.parentElement.querySelectorAll('textarea').forEach(e=>{if(!e.value&&EX[e.name])e.value=EX[e.name]});F.dispatchEvent(new Event('input'));toast('已帶入範例，請依個案修改')};h.appendChild(b)});
+// 出生日期 → 年齡
+F.addEventListener('change',e=>{if(e.target.name=='出生日期'&&e.target.value){const b=new Date(e.target.value),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;if(a>=0&&a<130)F.elements['年齡'].value=a}});
+// 自動暫存
+const snap=()=>els().map(e=>e.type=='radio'||e.type=='checkbox'?+e.checked:e.value);
+let st;F.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem('intake',JSON.stringify(snap()))}catch(e){}},400)});
+try{const a=JSON.parse(localStorage.getItem('intake')||'null'),l=els();if(a&&a.length==l.length)l.forEach((e,i)=>{if(e.type=='radio'||e.type=='checkbox')e.checked=!!a[i];else e.value=a[i]})}catch(e){}
+</script>
+</body>
+</html>

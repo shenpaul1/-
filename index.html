@@ -31,30 +31,38 @@ button{font:inherit;font-size:.95rem;padding:9px 14px;border-radius:10px;border:
 button.p{background:var(--ac);color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90%}
 #toast.on{opacity:1}
-@media print{.bar{display:none}}
+@media print{:root:not([data-theme="x"]),:root[data-theme="dark"]{--bg:#fff;--card:#fff;--tx:#000;--mu:#444;--ac:#000;--bd:#aaa;color-scheme:light}
+.bar,#toast,h2 button{display:none!important}body{background:#fff}main{padding:0;max-width:none}section{border-radius:0}.g>div{break-inside:avoid}
+.chip input:not(:checked)+span{display:none}.chip input:checked+span{background:none;color:#000;border-color:#000}::placeholder{color:transparent}input,textarea{border-color:#aaa}}
 </style>
 </head>
 <body>
 <main>
-<p class="org">社團法人中國家庭教育協進會附設臺北市私立敬老居家式服務類長期照顧服務機構</p>
 <h1>個案服務開案計劃表</h1>
-<p class="org">112.05.17 修訂 · 填寫內容會自動暫存在此裝置</p>
 <form id="f" autocomplete="off" onsubmit="return false"></form>
 </main>
 <div class="bar">
 <button class="p" id="bn">複製並開啟 Notion</button>
 <button id="bc">複製內容</button>
 <button id="bd">下載 CSV</button>
+<button id="bp">另存 PDF</button>
 <button id="bx">清除</button>
 </div>
 <div id="toast"></div>
 <script>
 const L=s=>s.split(' '),Y=['有','無'];
-const V=L('基本身體照顧 基本日常照顧 測量生命徵象 協助餵食或灌食 餐食照顧 協助沐浴及洗頭 足部照護 翻身拍背 肢體關節活動 協助上(下)樓梯 陪同外出 陪同就醫 家務協助 家務協助(共用) 代購代領或代送服務 代購代領或代送服務(共) 協助執行輔助性醫療 安全看視 陪伴服務 巡視服務 協助排泄 協助洗頭');
+const V=L('BA01-基本身體清潔 BA02-基本日常照顧 BA03-測量生命徵象 BA04-協助進食/管灌餵食 BA05-餐食照顧 BA07-協助沐浴及洗頭 BA08-足部照護 BA10-翻身拍背 BA11-肢體關節活動 BA12-協助上/下樓梯 BA13-陪同外出 BA14-陪同就醫 BA15-家務協助（與個案生活直接相關） BA16-代購/代領/代送（自用） BA17-管路/導管清潔與固定等 BA18-安全看視 BA20-陪伴服務 BA22-巡視服務 BA23-協助洗頭 BA24-協助排泄 GA09-喘息服務 SC09-短期替代照顧服務');
 const EN=[['1.安全扶手','地點／替代措施'],['2.防滑設備','地點／替代措施'],['3.樓梯狹窄、陡峭或堆積物品','地點／替代措施'],['4.家中門檻','地點／替代措施'],['5.光線不足或昏暗','地點／替代措施'],['6.大門進出口有樓梯','協助方式'],['7.居住二樓以上無電梯','協助方式']];
+
+const AD=[['進食','獨立完成|10','需協助（如切割、塗抹）|5','完全依賴|0'],['移位（床椅）','獨立|15','需少量協助（口頭或身體）|10','需大量協助（可坐）|5','完全依賴|0'],['個人衛生','獨立（洗臉、梳頭、刷牙、刮鬍）|5','需協助|0'],['如廁','獨立|10','需部分協助|5','完全依賴|0'],['洗澡','獨立|5','需協助|0'],['平地走動','獨立（45公尺以上）|15','需協助|10','輪椅可獨立操作|5','完全依賴|0'],['上下樓梯','獨立|10','需協助|5','無法上下|0'],['穿脫衣服','獨立|10','需部分協助|5','完全依賴|0'],['大便控制','能控制|10','偶爾失禁|5','失禁|0'],['小便控制','能控制|10','偶爾失禁|5','失禁|0']];
+const I32=[['購物','獨立完成所有購物需求|4','獨立購買日常生活用品|3','每一次上街購物都需要有人陪|2','完全不會上街購物|1'],['外出','能自己開車、騎車|5','能自己搭乘大眾運輸工具|4','能自己搭計程車但不會搭大眾運輸工具|3','有人陪同可搭計程車或大眾運輸工具|2','完全不能出門|1'],['烹調','能獨立計畫、烹煮和擺設一頓適當的飯菜|4','準備好一切佐料會做一頓適當的飯菜|3','會將已做好的飯菜加熱|2','需要別人把飯菜煮好、擺好|1'],['家務','能做好所有家事並達到整潔乾淨|5','能做較簡單的家事，如洗碗、鋪床、疊被|4','能做家事但不能達到可被接受的整潔程度|3','所有的家事都需要別人協助|2','完全不會做家事|1'],['洗衣','自己清洗所有衣物|3','只清洗小件衣物|2','完全依賴他人|1'],['電話','獨立使用電話，含查電話簿、撥號等|4','僅可撥熟悉的電話號碼|3','僅會接電話，不會撥電話|2','完全不會使用電話|1'],['服藥','能自己負責在正確的時間用正確的藥物|4','需要提醒或少許協助|3','事先準備好藥物份量可自行服用|2','不能自己服用藥物|1'],['財務','可以獨立處理財務|3','可處理日常購買，但需協助銀行往來或大宗買賣|2','不能處理錢財|1']];
+const I8=[['購物','能獨立完成所有購物需求|1','只能獨立購買簡單日常必需品|0','每一次購物都需要有人陪|0','完全不會獨立購物|0'],['家務','能單獨處理家事或偶而需協助較繁重家事|1','能做較簡單的家事，如洗碗、鋪床、疊被|1','能做簡單家事但未達可被接受的整潔程度|1','所有的家事都需要別人協助|1','完全不會做家事|0'],['理財','可獨立處理財務|1','可處理日常購買，但需協助銀行往來或大宗買賣|1','完全不能處理錢財|0'],['備食','能獨立計畫、準備食材佐料、烹煮和擺設一頓飯菜|1','準備好一切食材及佐料會做一頓飯菜|0','會將已做好的飯菜加熱|0','需要別人把飯菜煮好、擺好|0'],['交通','能自己開車、騎車或搭乘大眾運輸工具|1','能自己搭計程車但不能搭大眾運輸工具|1','有人陪同時可搭乘大眾運輸工具|1','只能在有人協助或陪同時搭計程車或自用車|0','完全不能出門|0'],['電話','能獨立使用電話，含查電話簿、撥號等|1','僅能撥熟悉的電話號碼|1','僅能接電話，不能撥電話|1','完全不會使用電話|0'],['洗衣','自己清洗所有衣物|1','只能清洗小件衣物|1','需完全協助|0'],['服藥','能自己負責在正確時間服用正確藥物|1','事先將藥物份量備妥則可自行服用|0','不能自己負責服藥|0']];
+const mk=(t,p,it,tot)=>[t,[...it.map(([n,...o])=>[p+n,'r',o,n]),[tot,'w',0,tot.replace('總分','總分（自動計算）')]]];
+const FUN=[mk('ADL評估（巴氏量表 Barthel Index，滿分100）','ADL',AD,'ADL總分'),mk('IADL評估（32分版，分數越高越獨立）','IADL32',I32,'IADL32總分'),mk('IADL評估（照專表8，0–8分）','IADL8',I8,'IADL8總分')];
 // field: [key,type,options,displayLabel]  type: t d n a w r c
 const S=[
-['個案基本資料',[['接案日','d'],['首次服務日','d'],['案號'],['個案姓名'],['身分證字號'],['性別','r',L('男 女 其他')],['出生日期','d'],['年齡','n'],['聯絡電話'],['戶籍住址','w'],['居住地址','w'],['身份','r',L('一般戶 中低收入戶 低收入戶')],['CMS等級'],['ADL'],['IADL'],['身心障礙手冊/證明','r',Y],['障別'],['障礙等級']]],
+['個案基本資料',[['接案日','d'],['首次服務日','d'],['案號'],['個案姓名'],['身分證字號'],['性別','r',L('男 女 其他')],['出生日期','d'],['年齡','n'],['聯絡電話'],['戶籍住址','w'],['居住地址','w'],['身份','r',L('一般戶 中低收入戶 低收入戶')],['CMS等級'],['身心障礙手冊/證明','r',Y],['障別'],['障礙等級']]],
+...FUN,
 ['緊急聯絡人',[1,2,3].flatMap(i=>[['緊急聯絡人'+i+'姓名'],['緊急聯絡人'+i+'關係'],['緊急聯絡人'+i+'電話'],['緊急聯絡人'+i+'地址','w']])],
 ['背景資料',[['教育程度','r',L('不識字 識字但未曾就學 小學 國(初)中 高中(職) 大學(專) 研究所以上')],['婚姻狀況','r',L('未婚 已婚 離婚 喪偶 分居')],['經濟來源','c',L('子女奉養 退休俸 儲蓄 工作收入 政府補助 其它')],['經濟來源補充','w']]],
 ['疾病與生理狀況',[['疾病史','c',L('高血壓 心臟病 糖尿病 中風 精神疾病 帕金森氏症 失智症 慢性阻塞性肺疾病 氣喘 肺結核 B型肝炎 癌症 腎臟疾病 泌尿道疾病 關節炎 免疫疾病 視力 聽力 脊椎損傷 其他 以上皆無')],['疾病補充（癌症別／泌尿道／關節炎／脊椎／其他）','w'],['住院／手術史（原因、時間、醫療院所）','a'],['經常就診院所與頻率','a'],['意識狀態','r',L('清醒 嗜睡 混亂 昏迷 其他')],['飲食型態','c',L('一般飲食 軟質 流質 配方飲食 糖尿病特別飲食 低鈉飲食 其他')],['進食方式','r',L('由口進食 管灌 其他')],['管路','c',L('無 鼻胃管 導尿管 氣切 呼吸器 傷口引流管 其他')],['壓瘡','r',L('無 破損')],['壓瘡部位／大小／等級','w'],['輔具使用','c',L('無 單手拐杖 助行器 腋下拐杖 輪椅 便盆椅 氣墊床 助聽器 其他')]]],
@@ -68,7 +76,7 @@ const F=document.getElementById('f'),$=id=>document.getElementById(id);
 const att=s=>s.replace(/"/g,'&quot;');
 F.innerHTML=S.map(([t,fs])=>`<section><h2>${t}</h2><div class="g">`+fs.map(([k,ty='t',o,d])=>{
   const wide='rcaw'.includes(ty)?' w':'';let c;
-  if(ty=='r'||ty=='c')c='<div class="chips">'+o.map(v=>`<label class="chip"><input type="${ty=='r'?'radio':'checkbox'}" name="${att(k)}" value="${att(v)}"><span>${v}</span></label>`).join('')+'</div>';
+  if(ty=='r'||ty=='c')c='<div class="chips">'+o.map(v=>{const[x,sc]=v.split('|'),h=sc!=null;return `<label class="chip"><input type="${ty=='r'?'radio':'checkbox'}" name="${att(k)}" value="${att(x)}"${h?` data-s="${sc}"`:''}><span>${x}${h?`（${sc}分）`:''}</span></label>`}).join('')+'</div>';
   else if(ty=='a')c=`<textarea name="${att(k)}" rows="3"></textarea>`;
   else c=`<input name="${att(k)}" type="${{d:'date',n:'number'}[ty]||'text'}"${ty=='n'?' inputmode="numeric" min="0"':''}>`;
   return `<div class="${wide.trim()}"><span class="f">${d||k}</span>${c}</div>`}).join('')+'</div></section>').join('');
@@ -92,8 +100,11 @@ $('bd').onclick=()=>{const o=data(),a=document.createElement('a');
   a.download=`開案_${val(o,'個案姓名')||'未命名'}_${val(o,'接案日')||'草稿'}.csv`;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   toast('CSV 已下載，可在 Notion 選「匯入 → CSV」')};
+const fit=()=>document.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'});
+addEventListener('beforeprint',fit);
+$('bp').onclick=()=>{fit();window.print()};
 let arm=0;$('bx').onclick=()=>{if(!arm){arm=1;$('bx').textContent='再按一次確認清除';setTimeout(()=>{arm=0;$('bx').textContent='清除'},3000);return}
-  F.reset();try{localStorage.removeItem('intake')}catch(e){}arm=0;$('bx').textContent='清除';toast('已清除')};
+  F.reset();calc();try{localStorage.removeItem('intake')}catch(e){}arm=0;$('bx').textContent='清除';toast('已清除')};
 
 // 範例參考：欄位內顯示淡色範例，可一鍵帶入後再修改
 const EX={'1.生理情形':'案主85歲，有高血壓、糖尿病史，行動需使用助行器，近三個月跌倒1次；如廁、沐浴需他人協助。','2.心理情形':'情緒大致穩定，偶有獨處孤單感，對新服務人員較有戒心，需時間建立信任。','3.主要照顧者與家庭成員關係':'主要照顧者為長子，白天上班、晚上返家照顧；家屬關係良好，但主要照顧者有照顧疲憊。','4.經濟與社會福利身份說明':'具中低收入戶身分，CMS 第5級，使用長照給付並依身分減免自付額；經濟尚可負擔。','5.其他':'浴室無防滑措施，建議評估居家無障礙環境改善補助。','B.急迫問題說明':'跌倒後害怕洗澡，近期情緒低落，需持續關注心理狀態。','C.特殊目標':'3個月內協助案主於室內安全使用助行器行走，降低跌倒風險。','二、策略':'1. 每週3次到宅提供身體照顧與沐浴協助\n2. 督導每月電訪、每三個月到宅訪視\n3. 連結居家無障礙改善與復能服務\n4. 定期與家屬溝通，減輕照顧負荷','實際提供服務說明（含流程及提供方式）':'服務員到宅後先測量生命徵象，協助沐浴及更衣，陪同室內步行練習，並記錄異常狀況回報督導。'};
@@ -101,10 +112,20 @@ Object.entries(EX).forEach(([k,v])=>{const e=F.elements[k];if(e)e.placeholder='�
 [...document.querySelectorAll('h2')].filter(h=>/問題需求|個別化/.test(h.textContent)).forEach(h=>{const b=document.createElement('button');b.type='button';b.textContent='帶入範例（僅空白欄位）';b.style.cssText='float:right;font-size:.8rem;padding:4px 10px';b.onclick=()=>{h.parentElement.querySelectorAll('textarea').forEach(e=>{if(!e.value&&EX[e.name])e.value=EX[e.name]});F.dispatchEvent(new Event('input'));toast('已帶入範例，請依個案修改')};h.appendChild(b)});
 // 出生日期 → 年齡
 F.addEventListener('change',e=>{if(e.target.name=='出生日期'&&e.target.value){const b=new Date(e.target.value),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;if(a>=0&&a<130)F.elements['年齡'].value=a}});
+// ADL／IADL 自動計分
+const GR=[{p:'ADL',t:'ADL總分',max:100,f:x=>x>99?'完全獨立':x>90?'輕度依賴':x>60?'中度依賴':x>20?'嚴重依賴':'完全依賴'},{p:'IADL32',t:'IADL32總分',max:32,five:['購物','外出','烹調','家務','洗衣']},{p:'IADL8',t:'IADL8總分',max:8,f:x=>x>7?'正常獨立':x>5?'輕度依賴':x>2?'中度依賴':'重度依賴'}];
+GR.forEach(g=>F.elements[g.t].readOnly=true);
+function calc(){GR.forEach(g=>{const rs=els().filter(e=>e.type=='radio'&&e.name.startsWith(g.p)&&e.dataset.s!=null),ns=[...new Set(rs.map(e=>e.name))];let sum=0,done=0,need=0;
+ ns.forEach(n=>{const c=rs.find(e=>e.name==n&&e.checked);if(!c)return;sum+=+c.dataset.s;done++;
+  if(g.five&&g.five.some(w=>n==g.p+w)&&+c.dataset.s<Math.max(...rs.filter(e=>e.name==n).map(e=>+e.dataset.s)))need++});
+ let t='';if(done){t=sum+'分／'+g.max+'分';if(g.f)t+='（'+g.f(sum)+'）';if(g.five)t+='；上街購物、外出、烹調、家務、洗衣五項中'+need+'項需協助'+(need>=3?'，屬輕度失能':'');if(done<ns.length)t+='（尚有'+(ns.length-done)+'項未填）'}
+ F.elements[g.t].value=t})}
+F.addEventListener('change',calc);
 // 自動暫存
 const snap=()=>els().map(e=>e.type=='radio'||e.type=='checkbox'?+e.checked:e.value);
 let st;F.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem('intake',JSON.stringify(snap()))}catch(e){}},400)});
 try{const a=JSON.parse(localStorage.getItem('intake')||'null'),l=els();if(a&&a.length==l.length)l.forEach((e,i)=>{if(e.type=='radio'||e.type=='checkbox')e.checked=!!a[i];else e.value=a[i]})}catch(e){}
+calc();
 </script>
 </body>
 </html>
